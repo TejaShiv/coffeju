@@ -198,15 +198,17 @@ on a crash, not a clean exit.
 
 ## Phone notifications (optional)
 
-The CLI can also push to your phone. Install **ntfy** (iOS/Android, free) and
-subscribe to:
+The CLI can also push to your phone. Install **ntfy** (iOS/Android, free),
+then put a long random topic string in `config.json`:
 
-```
-coffeju-7e066aee4d76d8ad
+```bash
+python3 -c "import secrets; print('coffeju-' + secrets.token_hex(8))"
 ```
 
-Unguessable but public - anyone with the string sees your alerts. It's promo
-codes, so that's fine.
+Subscribe to that same string in the ntfy app. Treat it as a password: ntfy
+topics have no auth, so anyone who knows the string can read your alerts and
+send you fake ones. That is why `config.json` is gitignored - never paste
+your real topic into a README, an issue, or a screenshot.
 
 ## CLI
 
