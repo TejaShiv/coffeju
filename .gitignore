@@ -1,0 +1,8 @@
+# live config - holds your private ntfy topic and window positions
+config.json
+
+seen.db
+.widget.lock
+__pycache__/
+*.log
+*.err

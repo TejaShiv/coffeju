@@ -1,0 +1,24 @@
+Sprite artwork: "Free Pets Pack" by Frakassets
+https://frakassets.itch.io/free-pets-pack
+Licensed CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+
+Used here: bunny-white and puppy-shiba, 64px side-view ("scroller"),
+outline + lit layer. Unmodified.
+
+---
+
+Cat sprite: oneko.gif from oneko.js by adryd
+https://github.com/adryd325/oneko.js  - MIT, (c) 2022 adryd
+The sprite lineage traces back to the 1989 Neko (Kenji Gotoh) and the X11
+oneko port; adryd's MIT grant covers what adryd can grant.
+
+Dog sprite: oneko-dog.png, from oneko-swift's Resources/dog.png
+https://github.com/oneko-swift/oneko-swift
+Generated with their tools/makesheet.swift from the ORIGINAL oneko XBM
+bitmaps and transparency masks (oneko-sakura sources, mirrored at
+https://github.com/tie/oneko) - so it shares the cat's lineage.
+
+oneko-swift states: "The sprite art in Resources/ is not covered by the MIT
+license - it belongs to its original creators." No owner is named for the dog
+beyond the original oneko XBM source. Same provenance and same ambiguity as
+the cat above; fine for personal use, revisit both before distributing.

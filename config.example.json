@@ -1,0 +1,49 @@
+{
+  "_comment": "Copy to config.json and set ntfy_topic to a long random string, then subscribe to that topic in the ntfy app. Anyone who knows the topic can read and post to it.",
+  "ntfy_topic": "",
+  "macos_notification": true,
+  "poll_seconds": 90,
+  "alert_on_medium": false,
+  "brand_terms": [
+    "dunkin",
+    "dunkins",
+    "donuts"
+  ],
+  "promo_keywords": [
+    "promo code",
+    "coupon",
+    "free coffee",
+    "giveaway",
+    "redeem",
+    "use code",
+    "enter code",
+    "rewards members",
+    "offers section",
+    "while supplies last",
+    "free drink"
+  ],
+  "news_queries": [
+    "Dunkin free coffee promo code",
+    "Dunkin giveaway code redeem app",
+    "\"Dunkin\" \"use code\""
+  ],
+  "feeds": [
+    {
+      "name": "slickdeals",
+      "url": "https://slickdeals.net/newsearch.php?src=SearchBarV2&q=dunkin&searcharea=deals&searchin=first&rss=1"
+    },
+    {
+      "name": "dealguru",
+      "url": "https://dannydealguru.com/feed/"
+    }
+  ],
+  "extra_stopwords": [
+    "JOY",
+    "GIVING",
+    "TUESDAY",
+    "ANNIVERSARY"
+  ],
+  "sound": "Glass",
+  "material": 6,
+  "position": "bottom-right"
+}
