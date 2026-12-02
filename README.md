@@ -12,7 +12,7 @@ no logins, no scraping.
 python3 widget.py
 ```
 
-264x118, frosted glass, bottom-right. It's a real `NSVisualEffectView`, so the
+264x128, frosted glass, bottom-right. It's a real `NSVisualEffectView`, so the
 blur is the system's own and it follows light/dark mode automatically.
 
 **It sits in the background.** Normal window level, like Stickies - other
