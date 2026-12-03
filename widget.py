@@ -14,7 +14,7 @@ isn't still readable over your shoulder.
 """
 from __future__ import annotations
 
-import fcntl, json, math, os, queue, random, sys, threading, time, warnings
+import fcntl, json, math, os, queue, random, signal, sys, threading, time, warnings
 from datetime import datetime
 
 import objc
@@ -49,6 +49,17 @@ JOIN_ALL_SPACES, STATIONARY = 1 << 0, 1 << 4
 
 W, H, PAD, RADIUS = 264, 128, 15, 19
 SNAP = int(CFG.get("snap_grid", 78) or 0)   # drag lattice pitch; 0 disables
+MENU_BAR_ICON = bool(CFG.get("menu_bar_icon", False))
+
+# Spotlight route: Coffeju.app sends SIGUSR1 to this process. Python only runs
+# a signal handler when the interpreter next executes bytecode, which under
+# NSApp().run() means the next pulse_ tick - about 50ms. Set a flag there and
+# act on it from the timer, where touching AppKit is safe.
+_SUMMON = {"flag": False}
+
+
+def _handle_summon(_signum, _frame):
+    _SUMMON["flag"] = True
 ACCENT = (1.00, 0.40, 0.12)
 GREEN = (0.24, 0.86, 0.52)
 
@@ -660,7 +671,9 @@ class Controller(NSObject):
             Critter("oneko-dog", 150, list(HOME_SCRIPTS["oneko-dog"])),
         ]
         self._build()
-        self._build_status_item()
+        if MENU_BAR_ICON:
+            self._build_status_item()
+        signal.signal(signal.SIGUSR1, _handle_summon)
         self._render()
         threading.Thread(target=self._worker, daemon=True).start()
         NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
@@ -957,6 +970,9 @@ class Controller(NSObject):
     def pulse_(self, _t):
         if not self.running:
             return
+        if _SUMMON["flag"]:
+            _SUMMON["flag"] = False
+            self.win.orderFrontRegardless()
         self.phase += 0.08
         self.dot.setAlphaValue_(0.35 + 0.65 * (math.sin(self.phase) + 1) / 2)
         if self.state == IDLE:

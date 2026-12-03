@@ -21,7 +21,7 @@ code actually arrives.
 
 | | |
 |---|---|
-| **cup in the menu bar** | brings it forward any time |
+| **⌘Space → "coffeju"** | brings it forward any time |
 | **pin icon** | keeps it above everything; turns orange when on. The choice is remembered. |
 | **drag anywhere** | moves it |
 | **x** | quits |
@@ -169,6 +169,25 @@ run copies `config.example.json` into place; set `ntfy_topic` there if you
 want phone pushes (see below). The widget finds its own corner on a new
 display setup and remembers it from then on.
 
+## Bringing it forward
+
+⌘Space, type `coffeju`, Return.
+
+`install.sh` builds `~/Applications/Coffeju.app` for this. Spotlight indexes
+app bundles, not loose scripts, so the bundle is the whole trick - it carries
+no interface of its own (`LSUIElement`), signals the running card with
+SIGUSR1 and exits. If the card isn't running it asks launchd to start it.
+
+Python only runs a signal handler when the interpreter next executes
+bytecode, which under `NSApp().run()` means the next timer tick, so the
+handler just sets a flag and `pulse_` acts on it ~50ms later. Touching
+AppKit from the handler itself would not be safe.
+
+There is no menu bar icon by default. Set `menu_bar_icon` to `true` for the
+cup back. A Control Center item is not possible from here: macOS 26 does
+support third-party controls, but only through a WidgetKit extension in a
+signed app bundle.
+
 ## Dragging and snapping
 
 The card snaps to a lattice while you drag it, so it lands on a consistent
@@ -256,6 +275,7 @@ A stoplist kills the obvious noise (USA, TODAY, FREE, NOVEMBER...). Measured on
 |---|---|
 | `position` | `bottom-right` (default), `top-right`, `bottom-left`, `top-left` |
 | `snap_grid` | drag lattice pitch in points (default 78); `0` turns snapping off |
+| `menu_bar_icon` | show the cup in the menu bar (default `false`) |
 | `pinned` | start pinned above other windows; the pin icon writes this back |
 | `material` | vibrancy material: 6 popover (default), 13 HUD, 5 menu |
 | `poll_seconds` | default 90 |
