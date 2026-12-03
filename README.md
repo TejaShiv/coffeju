@@ -169,6 +169,25 @@ run copies `config.example.json` into place; set `ntfy_topic` there if you
 want phone pushes (see below). The widget finds its own corner on a new
 display setup and remembers it from then on.
 
+## Dragging and snapping
+
+The card snaps to a lattice while you drag it, so it lands on a consistent
+rhythm instead of a pixel or two off each time. **Hold Option to place it
+freely.** Pitch is `snap_grid` in config.json.
+
+The lattice is anchored on wherever the card sat when the widget launched,
+not on the screen corner - turning snapping on never nudges it off a spot
+you already liked.
+
+This is coffeju's own snapping, not the system's. Real desktop widgets are
+WidgetKit extensions inside a signed app bundle, and an `NSPanel` cannot
+join that grid; WidgetKit also renders static snapshots, so the pets could
+not exist in one.
+
+Where you drop it is saved per monitor arrangement, and restored when those
+monitors come back - including when they attach *after* login, which is the
+normal case when launchd starts this at boot.
+
 ## Autostart
 
 Installed and running as a LaunchAgent:
@@ -236,6 +255,7 @@ A stoplist kills the obvious noise (USA, TODAY, FREE, NOVEMBER...). Measured on
 | key | what it does |
 |---|---|
 | `position` | `bottom-right` (default), `top-right`, `bottom-left`, `top-left` |
+| `snap_grid` | drag lattice pitch in points (default 78); `0` turns snapping off |
 | `pinned` | start pinned above other windows; the pin icon writes this back |
 | `material` | vibrancy material: 6 popover (default), 13 HUD, 5 menu |
 | `poll_seconds` | default 90 |

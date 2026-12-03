@@ -45,5 +45,6 @@
   ],
   "sound": "Glass",
   "material": 6,
-  "position": "bottom-right"
+  "position": "bottom-right",
+  "snap_grid": 78
 }

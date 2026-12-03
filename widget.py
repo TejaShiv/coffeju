@@ -24,13 +24,15 @@ from AppKit import (
     NSFont, NSSound, NSPasteboard, NSPasteboardTypeString, NSVisualEffectView,
     NSScreen, NSTimer, NSMakeRect, NSImage, NSBezierPath, NSEdgeInsetsMake,
     NSImageResizingModeStretch, NSStatusBar, NSVariableStatusItemLength,
-    NSGraphicsContext, NSCompositingOperationSourceOver,
+    NSGraphicsContext, NSCompositingOperationSourceOver, NSIntersectsRect,
+    NSEventModifierFlagOption,
     NSKernAttributeName, NSFontAttributeName, NSForegroundColorAttributeName,
     NSAttributedString, NSNormalWindowLevel, NSFloatingWindowLevel,
     NSBezierPath as BP, NSEvent, NSStatusWindowLevel,
     NSParagraphStyleAttributeName, NSMutableParagraphStyle,
+    NSApplicationDidChangeScreenParametersNotification,
 )
-from Foundation import NSObject
+from Foundation import NSObject, NSNotificationCenter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import coffeju as pw
@@ -46,6 +48,7 @@ BLEND_BEHIND, STATE_ACTIVE, ACCESSORY = 0, 1, 1
 JOIN_ALL_SPACES, STATIONARY = 1 << 0, 1 << 4
 
 W, H, PAD, RADIUS = 264, 128, 15, 19
+SNAP = int(CFG.get("snap_grid", 78) or 0)   # drag lattice pitch; 0 disables
 ACCENT = (1.00, 0.40, 0.12)
 GREEN = (0.24, 0.86, 0.52)
 
@@ -687,6 +690,16 @@ class Controller(NSObject):
         self.win.setHasShadow_(True)
         self.win.setMovableByWindowBackground_(True)
         self.win.setCollectionBehavior_(JOIN_ALL_SPACES | STATIONARY)
+        # windowDidMove_ is an NSWindowDelegate callback: without this it is
+        # never called, and every drag is forgotten.
+        self.win.setDelegate_(self)
+        # The lattice passes through wherever the card already sits, so
+        # turning snapping on never nudges it off a spot you liked.
+        self.snap_anchor = (float(x), float(y))
+        self._snapping = False
+        NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
+            self, b"screensChanged:",
+            NSApplicationDidChangeScreenParametersNotification, None)
         self._apply_level()
 
         fx = NSVisualEffectView.alloc().initWithFrame_(NSMakeRect(0, 0, W, H))
@@ -787,17 +800,74 @@ class Controller(NSObject):
             rgb(ACCENT) if self.pinned else NSColor.tertiaryLabelColor())
 
     # ------------------------------------------------------------- actions
+    @objc.python_method
+    def snap_origin(self, x, y):
+        """Nearest lattice point to (x, y). Hold Option while dragging to
+        place it freely - the same escape hatch every design tool gives."""
+        if SNAP <= 0:
+            return (x, y)
+        if NSEvent.modifierFlags() & NSEventModifierFlagOption:
+            return (x, y)
+        ax, ay = self.snap_anchor
+        return (ax + round((x - ax) / SNAP) * SNAP,
+                ay + round((y - ay) / SNAP) * SNAP)
+
     def windowDidMove_(self, _note):
-        """Dragging the panel records where it ended up, against this monitor
-        layout. Throttled - a drag fires this continuously."""
-        now = time.time()
-        if now - getattr(self, "_last_pos_save", 0.0) < 0.6:
-            return
-        self._last_pos_save = now
+        """A drag fires this continuously, so wait for it to stop before
+        writing. Throttling instead would save a point from the middle of the
+        drag and drop the one the user actually let go on."""
+        if not self._snapping:
+            f = self.win.frame()
+            sx, sy = self.snap_origin(f.origin.x, f.origin.y)
+            if (sx, sy) != (f.origin.x, f.origin.y):
+                # setFrameOrigin_ re-enters this callback; guard against it
+                self._snapping = True
+                try:
+                    self.win.setFrameOrigin_((sx, sy))
+                finally:
+                    self._snapping = False
+        if getattr(self, "_pos_timer", None):
+            self._pos_timer.invalidate()
+        self._pos_timer = (
+            NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                0.35, self, b"flushPosition:", None, False))
+
+    def flushPosition_(self, _t):
+        self._pos_timer = None
+        self.remember_position()
+
+    @objc.python_method
+    def remember_position(self):
         f = self.win.frame()
         CFG.setdefault("positions", {})[self.fingerprint] = [
             round(f.origin.x), round(f.origin.y)]
         save_config()
+
+    def screensChanged_(self, _note):
+        """launchd starts this at login, which can be before the external
+        monitors come up. The widget then places itself for a one-screen
+        layout; when the others arrive, move to the spot saved for the
+        arrangement we actually ended up with."""
+        fp = display_fingerprint()
+        if fp == self.fingerprint:
+            return
+        self.fingerprint = fp
+        saved = (CFG.get("positions") or {}).get(fp)
+        if saved and len(saved) == 2:
+            self.win.setFrameOrigin_((float(saved[0]), float(saved[1])))
+        elif not self.on_any_screen():
+            self.win.setFrameOrigin_(self.default_origin())
+
+    @objc.python_method
+    def on_any_screen(self):
+        f = self.win.frame()
+        return any(NSIntersectsRect(f, s.visibleFrame()) for s in NSScreen.screens())
+
+    @objc.python_method
+    def default_origin(self):
+        vis = NSScreen.mainScreen().visibleFrame()
+        return (vis.origin.x + vis.size.width - W - 24,
+                vis.origin.y + 24)
 
     def togglePin_(self, _s):
         self.pinned = not self.pinned
@@ -877,10 +947,7 @@ class Controller(NSObject):
         self.pet.setNeedsDisplay_(True)
 
     def quit_(self, _s):
-        f = self.win.frame()
-        CFG.setdefault("positions", {})[self.fingerprint] = [
-            round(f.origin.x), round(f.origin.y)]
-        save_config()
+        self.remember_position()
         self.running = False
         for r in list(self.roamers):
             r.close()
