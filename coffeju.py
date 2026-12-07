@@ -255,6 +255,26 @@ def notify(cfg: dict, title: str, body: str, link: str = "") -> None:
 
 # -------------------------------------------------------------------- driver
 
+def matches_brand(text: str, cfg: dict) -> bool:
+    """True when an item is actually about the brand being watched.
+
+    brand_terms already doubles as a stopword list, so DUNKIN is never read
+    as a code. This is the other half of its job: the general deal blogs in
+    the feed list post about every retailer there is, and without a gate a
+    Walmart code fires a Dunkin alert. Word boundaries, so "donut" does not
+    match inside some longer word.
+
+    Set brand_filter false to go back to catching every code on the feeds.
+    """
+    if not cfg.get("brand_filter", True):
+        return True
+    terms = [t.strip().lower() for t in cfg.get("brand_terms", []) if t.strip()]
+    if not terms:
+        return True
+    low = text.lower()
+    return any(re.search(rf"\b{re.escape(t)}\b", low) for t in terms)
+
+
 def run_once(cfg: dict, con: sqlite3.Connection, quiet: bool = False) -> list[Hit]:
     items = collect(cfg)
     if not quiet:
@@ -270,6 +290,9 @@ def run_once(cfg: dict, con: sqlite3.Connection, quiet: bool = False) -> list[Hi
         if first_time:
             con.execute("INSERT OR IGNORE INTO seen_items VALUES (?,?)",
                         (key, datetime.now(timezone.utc).isoformat()))
+
+        if not matches_brand(blob, cfg):
+            continue
 
         for code, conf, ctx in extract_codes(blob, cfg):
             if is_new_code(con, code, it["link"]):

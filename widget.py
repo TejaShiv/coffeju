@@ -1023,6 +1023,8 @@ class Controller(NSObject):
                                    (key,)).fetchone() is None:
                         con.execute("INSERT OR IGNORE INTO seen_items VALUES (?,?)",
                                     (key, datetime.now().isoformat()))
+                    if not pw.matches_brand(blob, CFG):
+                        continue
                     for code, conf, _c in pw.extract_codes(blob, CFG):
                         if pw.is_new_code(con, code, it["link"]):
                             found.append((code, conf))

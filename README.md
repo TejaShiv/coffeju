@@ -259,6 +259,20 @@ python3 coffeju.py --reset    # forget seen history
 First run is a **cold start**: it indexes everything already in the feeds and
 alerts on none of it. Everything after that is genuinely new.
 
+## Why it ignores most of the feed
+
+The deal blogs in `feeds` post about every retailer there is, so an item has
+to mention one of `brand_terms` before its codes count. Without that gate a
+Walmart code fires a Dunkin alert - which is exactly what happened before
+this existed.
+
+`brand_terms` does two jobs: it is also folded into the stopword list, so a
+brand name is never mistaken for a code. Keep the terms specific. `donuts`
+was in there originally and let Krispy Kreme posts through; `STOPWORDS`
+already covers `DONUTS`, so taking it out of `brand_terms` cost nothing.
+
+Set `brand_filter` to `false` to catch every code on the feeds instead.
+
 ## How it decides something is a code
 
 - **high** - a token introduced by the literal word *code* (`use code SHARETHEJOY`).
@@ -282,6 +296,7 @@ A stoplist kills the obvious noise (USA, TODAY, FREE, NOVEMBER...). Measured on
 | `sound` | any name from `/System/Library/Sounds` |
 | `alert_on_medium` | surface lower-confidence hits |
 | `brand_terms`, `news_queries`, `feeds` | what to watch - nothing is Dunkin-specific |
+| `brand_filter` | only alert on items that mention a `brand_term` (default `true`) |
 | `ntfy_topic` | private - keep it out of git; empty means no phone push |
 | `positions` | written by the widget, keyed by monitor layout; machine-specific |
 

@@ -6,9 +6,9 @@
   "alert_on_medium": false,
   "brand_terms": [
     "dunkin",
-    "dunkins",
-    "donuts"
+    "dunkins"
   ],
+  "brand_filter": true,
   "promo_keywords": [
     "promo code",
     "coupon",
