@@ -46,6 +46,5 @@
   "sound": "Glass",
   "material": 6,
   "position": "bottom-right",
-  "snap_grid": 78,
   "menu_bar_icon": false
 }

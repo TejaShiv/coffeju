@@ -25,7 +25,6 @@ from AppKit import (
     NSScreen, NSTimer, NSMakeRect, NSImage, NSBezierPath, NSEdgeInsetsMake,
     NSImageResizingModeStretch, NSStatusBar, NSVariableStatusItemLength,
     NSGraphicsContext, NSCompositingOperationSourceOver, NSIntersectsRect,
-    NSEventModifierFlagOption,
     NSKernAttributeName, NSFontAttributeName, NSForegroundColorAttributeName,
     NSAttributedString, NSNormalWindowLevel, NSFloatingWindowLevel,
     NSBezierPath as BP, NSEvent, NSStatusWindowLevel,
@@ -48,7 +47,6 @@ BLEND_BEHIND, STATE_ACTIVE, ACCESSORY = 0, 1, 1
 JOIN_ALL_SPACES, STATIONARY = 1 << 0, 1 << 4
 
 W, H, PAD, RADIUS = 264, 128, 15, 19
-SNAP = int(CFG.get("snap_grid", 78) or 0)   # drag lattice pitch; 0 disables
 MENU_BAR_ICON = bool(CFG.get("menu_bar_icon", False))
 
 # Spotlight route: Coffeju.app sends SIGUSR1 to this process. Python only runs
@@ -702,14 +700,14 @@ class Controller(NSObject):
         self.win.setBackgroundColor_(NSColor.clearColor())
         self.win.setHasShadow_(True)
         self.win.setMovableByWindowBackground_(True)
-        self.win.setCollectionBehavior_(JOIN_ALL_SPACES | STATIONARY)
+        # Deliberately NOT CanJoinAllSpaces. That flag puts the card on every
+        # space including the one a fullscreen app makes for itself, where it
+        # floats over the video whatever its window level says. The cost is
+        # that the card lives on the space it was opened on.
+        self.win.setCollectionBehavior_(STATIONARY)
         # windowDidMove_ is an NSWindowDelegate callback: without this it is
         # never called, and every drag is forgotten.
         self.win.setDelegate_(self)
-        # The lattice passes through wherever the card already sits, so
-        # turning snapping on never nudges it off a spot you liked.
-        self.snap_anchor = (float(x), float(y))
-        self._snapping = False
         NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
             self, b"screensChanged:",
             NSApplicationDidChangeScreenParametersNotification, None)
@@ -813,32 +811,10 @@ class Controller(NSObject):
             rgb(ACCENT) if self.pinned else NSColor.tertiaryLabelColor())
 
     # ------------------------------------------------------------- actions
-    @objc.python_method
-    def snap_origin(self, x, y):
-        """Nearest lattice point to (x, y). Hold Option while dragging to
-        place it freely - the same escape hatch every design tool gives."""
-        if SNAP <= 0:
-            return (x, y)
-        if NSEvent.modifierFlags() & NSEventModifierFlagOption:
-            return (x, y)
-        ax, ay = self.snap_anchor
-        return (ax + round((x - ax) / SNAP) * SNAP,
-                ay + round((y - ay) / SNAP) * SNAP)
-
     def windowDidMove_(self, _note):
         """A drag fires this continuously, so wait for it to stop before
         writing. Throttling instead would save a point from the middle of the
         drag and drop the one the user actually let go on."""
-        if not self._snapping:
-            f = self.win.frame()
-            sx, sy = self.snap_origin(f.origin.x, f.origin.y)
-            if (sx, sy) != (f.origin.x, f.origin.y):
-                # setFrameOrigin_ re-enters this callback; guard against it
-                self._snapping = True
-                try:
-                    self.win.setFrameOrigin_((sx, sy))
-                finally:
-                    self._snapping = False
         if getattr(self, "_pos_timer", None):
             self._pos_timer.invalidate()
         self._pos_timer = (
