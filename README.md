@@ -106,6 +106,19 @@ Gaussian falloff on the distance to the nearest animal
 An actual prop sprite was tried here first and read as background clutter at
 this size - a rule reads as floor, an object competes with the animals.
 
+### Why the accent is one gradient
+
+It used to be 96 filled rects, each stepped by `segw` but drawn `segw + 1`
+wide. Every rect overlapped its neighbour, and a translucent fill drawn
+twice gives `1-(1-a)^2` rather than `a` - so the shared pixel came out
+about 1.6x too bright and the line was beaded with 95 dots. Widening the
+card to 338 spread them out enough to notice.
+
+A gradient has no seams to get wrong. Measured offscreen, the worst jump
+between neighbouring samples went from 0.139 to 0.004. `FLOOR_ALPHA` and
+`FLOOR_DIM` went up by the 1.175x the old draw was gaining from those
+double-drawn seams, so losing the beads did not also dim the line 15%.
+
 ### Why clicks land
 
 Three things had to be true before a single click worked reliably:

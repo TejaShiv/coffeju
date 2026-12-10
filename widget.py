@@ -25,6 +25,7 @@ from AppKit import (
     NSScreen, NSTimer, NSMakeRect, NSImage, NSBezierPath, NSEdgeInsetsMake,
     NSImageResizingModeStretch, NSStatusBar, NSVariableStatusItemLength,
     NSGraphicsContext, NSCompositingOperationSourceOver, NSIntersectsRect,
+    NSGradient, NSColorSpace,
     NSKernAttributeName, NSFontAttributeName, NSForegroundColorAttributeName,
     NSAttributedString, NSNormalWindowLevel, NSFloatingWindowLevel,
     NSBezierPath as BP, NSEvent, NSStatusWindowLevel,
@@ -202,7 +203,10 @@ CORNER_ROOM = 38.0          # less space than this behind you = no room to turn
 # A hairline for the animals to stand on. A real prop sprite read as
 # background clutter at this size; a single faint rule reads as floor.
 PET_INSET = 30              # keep the animals clear of the rounded corners
-FLOOR_ALPHA = 0.42          # peak opacity of the accent, at the orange end
+# Raised from 0.42 / 0.07 by the 1.175x the old overlapping-rect draw was
+# gaining from double-drawn seams, so dropping the beads does not also dim
+# the line by 15%.
+FLOOR_ALPHA = 0.49          # peak opacity of the accent, at the orange end
 FLOOR_GREY = (0.42, 0.42, 0.47)
 
 # Click feedback
@@ -213,7 +217,7 @@ HIT_PAD = 10.0              # extra pt around a sprite that still counts as a hi
 ROAM_PAD = 9.0              # transparent margin round a loose pet, same reason
 
 # Floor accent: bright under an animal, dim where there isn't one.
-FLOOR_DIM = 0.07
+FLOOR_DIM = 0.082
 FLOOR_SIGMA = 36.0          # how far the glow reaches either side
 FLOOR_SEGS = 96
 
@@ -405,29 +409,33 @@ class PetView(NSView):
     def _draw_floor(self):
         """The accent follows the animals: it warms to orange and brightens
         under whoever is standing there, and falls away to a dim grey where
-        nobody is. Drawn as short segments rather than a fixed gradient
-        because the bright points move every frame.
+        nobody is.
+
+        One gradient, not a row of filled rects. The rects used to be stepped
+        by segw but drawn segw + 1 wide, so each overlapped its neighbour and
+        the shared pixel got the colour twice - 1-(1-a)^2 instead of a, which
+        beaded the line with 95 bright dots. A gradient has no seams to get
+        wrong, and still re-reads the critter positions every frame.
         """
         home = [c for c in self.critters if not c.roaming]
-        segw = PET_W / float(FLOOR_SEGS)
-        for i in range(FLOOR_SEGS):
-            x = (i + 0.5) * segw
-            if home:
-                d = min(abs(x - c.x) for c in home)
-                f = math.exp(-(d / FLOOR_SIGMA) ** 2)
-            else:
-                f = 0.0
-            t = x / PET_W
+        colors, locs = [], []
+        for i in range(FLOOR_SEGS + 1):
+            t = i / float(FLOOR_SEGS)
+            x = t * PET_W
+            f = (math.exp(-(min(abs(x - c.x) for c in home) / FLOOR_SIGMA) ** 2)
+                 if home else 0.0)
             edge = min(1.0, t / 0.10, (1.0 - t) / 0.10)   # never meet the corners
             a = (FLOOR_DIM + (FLOOR_ALPHA - FLOOR_DIM) * f) * max(0.0, edge)
-            if a <= 0.004:
-                continue
-            r = FLOOR_GREY[0] + (ACCENT[0] - FLOOR_GREY[0]) * f
-            g = FLOOR_GREY[1] + (ACCENT[1] - FLOOR_GREY[1]) * f
-            b = FLOOR_GREY[2] + (ACCENT[2] - FLOOR_GREY[2]) * f
-            NSColor.colorWithSRGBRed_green_blue_alpha_(r, g, b, a).set()
-            BP.fillRect_(NSMakeRect(x - segw / 2 - 0.5, GROUND,
-                                    segw + 1.0, 1.0))
+            colors.append(NSColor.colorWithSRGBRed_green_blue_alpha_(
+                FLOOR_GREY[0] + (ACCENT[0] - FLOOR_GREY[0]) * f,
+                FLOOR_GREY[1] + (ACCENT[1] - FLOOR_GREY[1]) * f,
+                FLOOR_GREY[2] + (ACCENT[2] - FLOOR_GREY[2]) * f,
+                max(0.0, a)))
+            locs.append(t)
+        grad = NSGradient.alloc().initWithColors_atLocations_colorSpace_(
+            colors, locs, NSColorSpace.sRGBColorSpace())
+        if grad:
+            grad.drawInRect_angle_(NSMakeRect(0, GROUND, PET_W, 1.0), 0.0)
 
     @objc.python_method
     def hit_box(self, c):
