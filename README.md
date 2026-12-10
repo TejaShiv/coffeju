@@ -12,7 +12,7 @@ no logins, no scraping.
 python3 widget.py
 ```
 
-264x128, frosted glass, bottom-right. It's a real `NSVisualEffectView`, so the
+338x128, frosted glass, bottom-right. It's a real `NSVisualEffectView`, so the
 blur is the system's own and it follows light/dark mode automatically.
 
 **It sits in the background.** Normal window level, like Stickies - other
@@ -188,6 +188,22 @@ cup back. A Control Center item is not possible from here: macOS 26 does
 support third-party controls, but only through a WidgetKit extension in a
 signed app bundle.
 
+## Sizing it like a system widget
+
+338x128. The width was measured off a screenshot of real desktop widgets
+rather than guessed: a clean (unhovered) medium widget came out at 338pt.
+A second widget in the same shot measured 342 only because it was hovered,
+which scales a widget up about 1.2% - worth knowing before you measure one.
+
+The popover material on its own renders about 1.5x brighter than a system
+widget over the same wallpaper, so `tint` lays black over it (0.34 by
+default, from the same measurement). The blur still reads through; this
+only darkens what the material already produced.
+
+Changing `W` moves the right edge, since a saved position is a bottom-LEFT
+origin. The 264 -> 338 change shifted every saved position 74pt left to
+hold the right edge still, then clamped any that fell off their screen.
+
 ## Dragging and layering
 
 Drag it anywhere, freely - there is no snapping.
@@ -292,6 +308,7 @@ A stoplist kills the obvious noise (USA, TODAY, FREE, NOVEMBER...). Measured on
 | `menu_bar_icon` | show the cup in the menu bar (default `false`) |
 | `pinned` | start pinned above other windows; the pin icon writes this back |
 | `material` | vibrancy material: 6 popover (default), 13 HUD, 5 menu |
+| `tint` | black laid over the material, 0-1 (default 0.34); `0` for raw vibrancy |
 | `poll_seconds` | default 90 |
 | `sound` | any name from `/System/Library/Sounds` |
 | `alert_on_medium` | surface lower-confidence hits |

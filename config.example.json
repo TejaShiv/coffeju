@@ -45,6 +45,7 @@
   ],
   "sound": "Glass",
   "material": 6,
+  "tint": 0.34,
   "position": "bottom-right",
   "menu_bar_icon": false
 }

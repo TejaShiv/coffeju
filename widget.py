@@ -46,7 +46,11 @@ MATERIAL = CFG.get("material", 6)
 BLEND_BEHIND, STATE_ACTIVE, ACCESSORY = 0, 1, 1
 JOIN_ALL_SPACES, STATIONARY = 1 << 0, 1 << 4
 
-W, H, PAD, RADIUS = 264, 128, 15, 19
+# 338pt is a macOS medium widget, measured off a screenshot of the real ones
+# (the battery widget in that shot read 342 only because it was hovered, which
+# scales a widget up about 1.2%).
+W, H, PAD, RADIUS = 338, 128, 15, 19
+TINT = float(CFG.get("tint", 0.34))   # black over the material; 0 = raw vibrancy
 MENU_BAR_ICON = bool(CFG.get("menu_bar_icon", False))
 
 # Spotlight route: Coffeju.app sends SIGUSR1 to this process. Python only runs
@@ -176,7 +180,7 @@ def icon_button(frame, symbol, target, action, scale=12.0):
     return b
 
 
-PET_W, PET_H = 264, 50      # full card width; critters stay inset
+PET_W, PET_H = W, 50        # full card width; critters stay inset
 WIDGET_SPRITE = 48          # px sheet to request for Frakassets animals;
                             # oneko ignores this and uses its native 32px
 GROUND = 2
@@ -724,6 +728,18 @@ class Controller(NSObject):
             NSColor.colorWithWhite_alpha_(1.0, 0.10).CGColor())
         self.win.setContentView_(fx)
         self.fx = fx
+
+        # The popover material alone sits about 1.5x brighter than a system
+        # widget on the same wallpaper. Shade it to match; the blur still
+        # reads through because this only darkens what the material produced.
+        if TINT > 0:
+            shade = NSView.alloc().initWithFrame_(NSMakeRect(0, 0, W, H))
+            shade.setWantsLayer_(True)
+            shade.layer().setBackgroundColor_(
+                NSColor.colorWithWhite_alpha_(0.0, TINT).CGColor())
+            shade.layer().setCornerRadius_(RADIUS)
+            shade.layer().setMasksToBounds_(True)
+            fx.addSubview_(shade)
 
         self.dot = Dot.alloc().initWithFrame_(NSMakeRect(PAD, H - PAD - 9, 7, 7))
         fx.addSubview_(self.dot)
